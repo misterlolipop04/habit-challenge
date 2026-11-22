@@ -1,14 +1,17 @@
 <?php
+// Формирование истории отметок, заданий и наград.
 
 declare(strict_types=1);
 
 
 class ActivityHistory
 {
+    /** Сохраняет подключение к базе данных. */
     public function __construct(private mysqli $conn)
     {
     }
 
+    /** Собирает полную историю активности пользователя. */
     public function getForUser(int $userId): array
     {
         $days = [];
@@ -88,6 +91,7 @@ class ActivityHistory
         return array_values($days);
     }
 
+    /** Добавляет дату в историю, если её ещё нет. */
     private function ensureDay(array &$days, string $date): void
     {
         if (!isset($days[$date])) {

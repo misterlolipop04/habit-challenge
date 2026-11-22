@@ -1,4 +1,5 @@
 <?php
+// Представление главной страницы.
 function dayWord($count)
 {
     if ($count % 100 >= 11 && $count % 100 <= 14) {

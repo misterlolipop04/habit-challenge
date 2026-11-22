@@ -1,4 +1,5 @@
 <?php
+// Обработка действий пользователя и загрузка страниц сайта.
 
 declare(strict_types=1);
 
@@ -17,6 +18,7 @@ class HomeController
     private ActivityHistory $historyModel;
     private const USER_ID = 1; // Учебный сайт пока работает с одним аккаунтом.
 
+    /** Подключает модели приложения. */
     public function __construct(mysqli $conn)
     {
         $this->userModel = new User($conn);
@@ -26,6 +28,7 @@ class HomeController
         $this->historyModel = new ActivityHistory($conn);
     }
 
+    /** Загружает данные главной страницы. */
     public function index(): void
     {
         $user = $this->userModel->getById(self::USER_ID);
@@ -47,6 +50,7 @@ class HomeController
         require __DIR__ . '/../views/home.php';
     }
 
+    /** Загружает историю активности. */
     public function history(): void
     {
         $user = $this->userModel->getById(self::USER_ID);
@@ -61,6 +65,7 @@ class HomeController
         require __DIR__ . '/../views/history.php';
     }
 
+    /** Выполняет действие и обрабатывает возможные ошибки. */
     private function execute(callable $operation): never
     {
         try {
@@ -75,11 +80,13 @@ class HomeController
         exit;
     }
 
+    /** Отмечает ежедневное испытание выполненным. */
     public function completeTask(): never
     {
         $this->execute(fn () => $this->taskModel->complete(self::USER_ID));
     }
 
+    /** Переименовывает активный челлендж. */
     public function updateChallengeName(): never
     {
         $this->execute(function (): void {
@@ -91,6 +98,7 @@ class HomeController
         });
     }
 
+    /** Создаёт новый челлендж. */
     public function createChallenge(): never
     {
         $this->execute(function (): void {
@@ -102,6 +110,7 @@ class HomeController
         });
     }
 
+    /** Переключает активный челлендж. */
     public function selectChallenge(): never
     {
         $this->execute(function (): void {
@@ -114,6 +123,7 @@ class HomeController
         });
     }
 
+    /** Сохраняет сегодняшнюю отметку челленджа. */
     public function completeChallenge(): never
     {
         $this->execute(function (): void {

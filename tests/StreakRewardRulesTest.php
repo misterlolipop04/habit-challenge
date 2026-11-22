@@ -1,4 +1,5 @@
 <?php
+// Модульные тесты расчёта стриков и наград.
 
 declare(strict_types=1);
 
@@ -13,6 +14,7 @@ require_once $rulesPath;
 
 $passed = 0;
 
+/** Сравнивает фактический результат с ожидаемым. */
 function check(string $name, int $expected, int $actual): void
 {
     global $passed;
@@ -23,6 +25,7 @@ function check(string $name, int $expected, int $actual): void
     echo "OK: {$name}\n";
 }
 
+/** Проверяет ошибку для неверной длины серии. */
 function checkRejectsInvalidStreak(int $streak): void
 {
     global $passed;

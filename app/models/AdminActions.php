@@ -1,14 +1,17 @@
 <?php
+// Операции управления данными через админ-панель.
 
 declare(strict_types=1);
 
 
 class AdminActions
 {
+    /** Сохраняет подключение к базе данных. */
     public function __construct(private mysqli $conn)
     {
     }
 
+    /** Возвращает список пользователей. */
     public function getUsers(): array
     {
         $result = $this->conn->query(
@@ -18,6 +21,7 @@ class AdminActions
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
+    /** Возвращает список доступных испытаний. */
     public function getTasks(): array
     {
         $result = $this->conn->query(
@@ -29,6 +33,7 @@ class AdminActions
         return $result->fetch_all(MYSQLI_ASSOC);
     }
 
+    /** Получает состояние наград и заданий пользователя. */
     public function getStatus(int $userId): array
     {
         $stmt = $this->conn->prepare(
@@ -57,6 +62,7 @@ class AdminActions
         return $status;
     }
 
+    /** Возвращает челленджи пользователя. */
     public function getChallenges(int $userId): array
     {
         $stmt = $this->conn->prepare(
@@ -71,6 +77,7 @@ class AdminActions
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    /** Блокирует челлендж на время изменения. */
     private function lockOwnedChallenge(int $userId, int $challengeId): array
     {
         $stmt = $this->conn->prepare(
@@ -88,6 +95,7 @@ class AdminActions
         return $challenge;
     }
 
+    /** Устанавливает тестовое значение стрика. */
     public function setStreakPreview(int $userId, int $challengeId, int $value): void
     {
         if ($value < 0 || $value > 3650) {
@@ -108,6 +116,7 @@ class AdminActions
         }
     }
 
+    /** Увеличивает тестовое значение стрика. */
     public function addStreakPreview(int $userId, int $challengeId, int $amount): void
     {
         if (!in_array($amount, [1, 7], true)) {
@@ -130,6 +139,7 @@ class AdminActions
         }
     }
 
+    /** Убирает тестовое значение стрика. */
     public function clearStreakPreview(int $userId, int $challengeId): void
     {
         $this->conn->begin_transaction();
@@ -147,6 +157,7 @@ class AdminActions
         }
     }
 
+    /** Блокирует запись пользователя в транзакции. */
     private function lockUser(int $userId): array
     {
         $stmt = $this->conn->prepare(
@@ -161,6 +172,7 @@ class AdminActions
         return $user;
     }
 
+    /** Отменяет сегодняшнюю отметку челленджа. */
     public function resetChallengeCheckin(int $userId, int $challengeId): bool
     {
         $this->conn->begin_transaction();
@@ -178,6 +190,7 @@ class AdminActions
         }
     }
 
+    /** Отменяет все сегодняшние отметки. */
     public function resetAllCheckins(int $userId): bool
     {
         $this->conn->begin_transaction();
@@ -193,6 +206,7 @@ class AdminActions
         }
     }
 
+    /** Сбрасывает отметки, награду и испытание за сегодня. */
     public function resetBoth(int $userId): bool
     {
         $this->conn->begin_transaction();
@@ -209,6 +223,7 @@ class AdminActions
         }
     }
 
+    /** Удаляет сегодняшние отметки внутри транзакции. */
     private function resetAllCheckinsInTransaction(int $userId): bool
     {
         $stmt = $this->conn->prepare(
@@ -226,6 +241,7 @@ class AdminActions
         return $changed;
     }
 
+    /** Проверяет наличие отметок за сегодня. */
     private function hasAnyCheckinToday(int $userId): bool
     {
         $stmt = $this->conn->prepare(
@@ -238,6 +254,7 @@ class AdminActions
         return (int) $stmt->get_result()->fetch_assoc()['total'] > 0;
     }
 
+    /** Отменяет отметку и пересчитывает стрик. */
     private function resetCheckinInTransaction(int $userId, int $challengeId): bool
     {
         $stmt = $this->conn->prepare(
@@ -291,6 +308,7 @@ class AdminActions
         return true;
     }
 
+    /** Отменяет награду и пересчитывает серию активности. */
     private function resetRewardInTransaction(int $userId, array $user): bool
     {
         $stmt = $this->conn->prepare(
@@ -344,6 +362,7 @@ class AdminActions
         return true;
     }
 
+    /** Отменяет выполнение ежедневного испытания. */
     public function resetTask(int $userId): bool
     {
         $this->conn->begin_transaction();
@@ -358,6 +377,7 @@ class AdminActions
         }
     }
 
+    /** Назначает пользователю другое испытание. */
     public function changeTask(int $userId, int $taskId): void
     {
         $this->conn->begin_transaction();
@@ -386,6 +406,7 @@ class AdminActions
         }
     }
 
+    /** Удаляет выполнение и отменяет начисление монет. */
     private function resetTaskInTransaction(int $userId, array $user): bool
     {
         $stmt = $this->conn->prepare(
@@ -417,6 +438,7 @@ class AdminActions
         return true;
     }
 
+    /** Проверяет возможность отмены начисления монет. */
     private function assertEnoughCoins(array $user, int $amount): void
     {
         if ((int) $user['coins'] < $amount) {

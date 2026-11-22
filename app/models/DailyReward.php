@@ -1,14 +1,17 @@
 <?php
+// Начисление и история ежедневных наград.
 
 class DailyReward
 {
     private $conn;
     
+    /** Сохраняет подключение к базе данных. */
     public function __construct($conn)
     {
         $this->conn = $conn;
     }
     
+    /** Проверяет, получена ли награда сегодня. */
     public function wasClaimedToday($userId)
     {
         $stmt = $this->conn->prepare(
@@ -24,6 +27,7 @@ class DailyReward
         return $result->num_rows > 0;
     }
     
+    /** Начисляет награду и обновляет серию активности. */
     public function claim($userId)
     {
         $this->conn->begin_transaction();
@@ -89,6 +93,7 @@ class DailyReward
         }
     }
     
+    /** Возвращает историю последних наград. */
     public function getHistory($userId)
     {
         $stmt = $this->conn->prepare(

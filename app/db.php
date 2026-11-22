@@ -1,4 +1,5 @@
 <?php
+// Подключение к MySQL с настройками из окружения.
 
 $host = getenv('DB_HOST') ?: 'db';
 $database = getenv('DB_NAME') ?: 'daily_rewards';

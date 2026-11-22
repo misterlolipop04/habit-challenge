@@ -1,14 +1,17 @@
 <?php
+// Получение и изменение данных пользователя.
 
 class User
 {
     private $conn;
     
+    /** Сохраняет подключение к базе данных. */
     public function __construct($conn)
     {
         $this->conn = $conn;
     }
     
+    /** Находит пользователя по идентификатору. */
     public function getById($id)
     {
         $stmt = $this->conn->prepare(
@@ -23,6 +26,7 @@ class User
         return $result->fetch_assoc();
     }
     
+    /** Обновляет название челленджа в профиле. */
     public function updateChallengeName($id, $name)
     {
         $stmt = $this->conn->prepare(

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- HTML-представление истории активности. -->
 <html lang="ru">
 <head>
     <meta charset="UTF-8">

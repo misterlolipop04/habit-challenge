@@ -1,14 +1,17 @@
 <?php
+// Выбор ежедневного испытания и сохранение выполнения.
 
 class DailyTask
 {
     private $conn;
 
+    /** Сохраняет подключение к базе данных. */
     public function __construct($conn)
     {
         $this->conn = $conn;
     }
 
+    /** Находит действующее испытание на сегодня. */
     public function getToday($userId = null)
     {
         // Сначала проверяем индивидуальное назначение для пользователя.
@@ -90,6 +93,7 @@ class DailyTask
         return $result->fetch_assoc();
     }
 
+    /** Проверяет, выполнено ли испытание сегодня. */
     public function wasCompletedToday($userId)
     {
         $stmt = $this->conn->prepare(
@@ -101,6 +105,7 @@ class DailyTask
         return $stmt->get_result()->num_rows > 0;
     }
 
+    /** Сохраняет выполнение и начисляет монеты. */
     public function complete($userId)
     {
         $this->conn->begin_transaction();
@@ -150,6 +155,7 @@ class DailyTask
         }
     }
 
+    /** Возвращает последние выполненные испытания. */
     public function getHistory($userId)
     {
         $stmt = $this->conn->prepare(

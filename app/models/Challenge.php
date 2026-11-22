@@ -1,4 +1,5 @@
 <?php
+// Управление челленджами, отметками и наградами.
 
 declare(strict_types=1);
 
@@ -8,10 +9,12 @@ class Challenge
 {
     private const MAX_CHALLENGES = 20;
 
+    /** Сохраняет подключение к базе данных. */
     public function __construct(private mysqli $conn)
     {
     }
 
+    /** Проверяет и приводит к нужному виду название. */
     private function normalizeTitle(string $title): string
     {
         $title = trim($title);
@@ -21,6 +24,7 @@ class Challenge
         return $title;
     }
 
+    /** Возвращает список челленджей пользователя. */
     public function listForUser(int $userId): array
     {
         $stmt = $this->conn->prepare(
@@ -38,6 +42,7 @@ class Challenge
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    /** Получает активный челлендж. */
     public function getActive(int $userId): ?array
     {
         $stmt = $this->conn->prepare(
@@ -54,6 +59,7 @@ class Challenge
         return $stmt->get_result()->fetch_assoc();
     }
 
+    /** Создаёт челлендж с проверкой лимита. */
     public function create(int $userId, string $title): int
     {
         $title = $this->normalizeTitle($title);
@@ -79,6 +85,7 @@ class Challenge
         }
     }
 
+    /** Делает выбранный челлендж активным. */
     public function select(int $userId, int $challengeId): void
     {
         $this->conn->begin_transaction();
@@ -100,6 +107,7 @@ class Challenge
         }
     }
 
+    /** Изменяет название активного челленджа. */
     public function renameActive(int $userId, string $title): void
     {
         $title = $this->normalizeTitle($title);
@@ -126,6 +134,7 @@ class Challenge
         }
     }
 
+    /** Сохраняет отметку и начисляет награду при необходимости. */
     public function complete(int $userId, int $challengeId): bool
     {
         $this->conn->begin_transaction();
@@ -217,6 +226,7 @@ class Challenge
         }
     }
 
+    /** Блокирует пользователя на время изменения данных. */
     private function lockUser(int $userId): void
     {
         $stmt = $this->conn->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
@@ -227,6 +237,7 @@ class Challenge
         }
     }
 
+    /** Обновляет активный челлендж пользователя. */
     private function setActiveChallenge(int $userId, int $challengeId, string $title): void
     {
         $stmt = $this->conn->prepare(
@@ -236,6 +247,7 @@ class Challenge
         $stmt->execute();
     }
 
+    /** Возвращает последние отметки челленджа. */
     public function getHistory(int $challengeId, int $userId): array
     {
         $stmt = $this->conn->prepare(

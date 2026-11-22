@@ -1,4 +1,5 @@
 <?php
+// Авторизация и обработка действий администратора.
 
 declare(strict_types=1);
 
@@ -8,11 +9,13 @@ class AdminController
 {
     private AdminActions $actions;
 
+    /** Подключает модель административных операций. */
     public function __construct(mysqli $conn)
     {
         $this->actions = new AdminActions($conn);
     }
 
+    /** Проверяет доступ и обрабатывает запросы панели. */
     public function handle(): void
     {
         $enabled = getenv('ADMIN_ENABLED') === '1';
@@ -227,6 +230,7 @@ class AdminController
         require __DIR__ . '/../views/admin.php';
     }
 
+    /** Проверяет действительность сессии администратора. */
     private function isAuthenticated(string $passwordHash): bool
     {
         if (($_SESSION['admin_authenticated'] ?? false) !== true) {
@@ -245,6 +249,7 @@ class AdminController
         return true;
     }
 
+    /** Возвращает пользователя на страницу админ-панели. */
     private function redirect(?int $userId = null, ?int $challengeId = null): never
     {
         $url = '/admin/';

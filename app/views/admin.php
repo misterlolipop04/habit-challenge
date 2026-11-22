@@ -1,5 +1,7 @@
 <?php
+// Представление панели администратора.
 /** @var bool $isAuthenticated */
+/** Экранирует текст для безопасного вывода в HTML. */
 function adminEscape(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
