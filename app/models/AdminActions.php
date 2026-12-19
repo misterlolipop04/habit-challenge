@@ -39,6 +39,8 @@ class AdminActions
         $stmt = $this->conn->prepare(
             'SELECT u.id, u.challenge_name, u.coins,
                     u.current_streak, u.best_streak,
+                    CASE WHEN u.last_claim_date >= CURDATE() - INTERVAL 1 DAY
+                         THEN u.current_streak ELSE 0 END AS real_display_streak,
                     (SELECT COUNT(*) FROM reward_history r
                      WHERE r.user_id = u.id AND r.reward_date = CURDATE()) AS reward_done,
                     (SELECT COUNT(*) FROM task_completions c

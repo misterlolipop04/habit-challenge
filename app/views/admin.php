@@ -85,7 +85,7 @@ function adminEscape(mixed $value): string
                 </div>
                 <div class="card admin-stat">
                     <span class="stat-label">Дни активности</span>
-                    <strong><?= (int) $status['current_streak'] ?></strong>
+                    <strong><?= (int) $status['real_display_streak'] ?></strong>
                 </div>
                 <div class="card admin-stat">
                     <span class="stat-label">Рекорд активности</span>
