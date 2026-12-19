@@ -145,7 +145,7 @@ class Challenge
             $today = $dates['today'];
 
             $stmt = $this->conn->prepare(
-                'SELECT id, active_challenge_id, current_streak, best_streak, last_claim_date
+                'SELECT id, active_challenge_id
                  FROM users WHERE id = ? FOR UPDATE'
             );
             $stmt->bind_param('i', $userId);
@@ -193,16 +193,32 @@ class Challenge
             $stmt->execute();
 
             $stmt = $this->conn->prepare(
+                'SELECT DISTINCT ci.completion_date FROM challenge_checkins ci
+                 JOIN challenges c ON c.id = ci.challenge_id
+                 WHERE c.user_id = ? AND ci.completion_date <= ?
+                 ORDER BY ci.completion_date ASC'
+            );
+            $stmt->bind_param('is', $userId, $today);
+            $stmt->execute();
+            $rewardStreak = 0;
+            $rewardBest = 0;
+            $lastDate = null;
+            foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+                $date = $row['completion_date'];
+                $yesterday = (new DateTimeImmutable($date))->modify('-1 day')->format('Y-m-d');
+                $rewardStreak = StreakRewardRules::nextStreak($lastDate, $yesterday, $rewardStreak);
+                $rewardBest = max($rewardBest, $rewardStreak);
+                $lastDate = $date;
+            }
+
+            $coinsEarned = 0;
+            $stmt = $this->conn->prepare(
                 'SELECT id FROM reward_history
                  WHERE user_id = ? AND reward_date = ? FOR UPDATE'
             );
             $stmt->bind_param('is', $userId, $today);
             $stmt->execute();
             if ($stmt->get_result()->fetch_assoc() === null) {
-                $rewardStreak = StreakRewardRules::nextStreak(
-                    $user['last_claim_date'], $dates['yesterday'], (int) $user['current_streak']
-                );
-                $rewardBest = max((int) $user['best_streak'], $rewardStreak);
                 $coinsEarned = StreakRewardRules::rewardCoins($rewardStreak);
 
                 $stmt = $this->conn->prepare(
@@ -211,14 +227,16 @@ class Challenge
                 );
                 $stmt->bind_param('isi', $userId, $today, $coinsEarned);
                 $stmt->execute();
-                $stmt = $this->conn->prepare(
-                    'UPDATE users SET coins = coins + ?, current_streak = ?,
-                            best_streak = ?, last_claim_date = ?
-                     WHERE id = ?'
-                );
-                $stmt->bind_param('iiisi', $coinsEarned, $rewardStreak, $rewardBest, $today, $userId);
-                $stmt->execute();
             }
+
+
+            $stmt = $this->conn->prepare(
+                'UPDATE users SET coins = coins + ?, current_streak = ?,
+                        best_streak = ?, last_claim_date = ?
+                 WHERE id = ?'
+            );
+            $stmt->bind_param('iiisi', $coinsEarned, $rewardStreak, $rewardBest, $today, $userId);
+            $stmt->execute();
 
             $this->conn->commit();
             return true;

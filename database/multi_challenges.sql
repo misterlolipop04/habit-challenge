@@ -37,8 +37,7 @@ EXECUTE mig;
 DEALLOCATE PREPARE mig;
 
 -- Существующее название становится первым челленджем каждого пользователя.
--- Стрик прежних наград остаётся в users и НЕ превращается в фиктивные
--- отметки привычек: у нового счётчика привычки честный старт с нуля.
+-- Старые награды не превращаются в фиктивные отметки привычек.
 INSERT INTO challenges (user_id, title)
 SELECT u.id, COALESCE(NULLIF(TRIM(u.challenge_name), ''), 'Мой челлендж')
 FROM users u
@@ -49,3 +48,34 @@ JOIN (SELECT user_id, MIN(id) AS first_id FROM challenges GROUP BY user_id) c
     ON c.user_id = u.id
 SET u.active_challenge_id = c.first_id
 WHERE u.active_challenge_id IS NULL;
+
+-- Пересчитываем общую серию по уникальным датам реальных отметок.
+-- Повторный запуск сохраняет подтверждённый прогресс; монеты и награды не меняются.
+WITH activity_days AS (
+    SELECT DISTINCT c.user_id, ci.completion_date
+    FROM challenge_checkins ci
+    JOIN challenges c ON c.id = ci.challenge_id
+),
+activity_groups AS (
+    SELECT user_id, completion_date,
+           TO_DAYS(completion_date) - ROW_NUMBER() OVER (
+               PARTITION BY user_id ORDER BY completion_date
+           ) AS streak_group
+    FROM activity_days
+),
+streaks AS (
+    SELECT user_id, MAX(completion_date) AS last_date, COUNT(*) AS streak_length
+    FROM activity_groups
+    GROUP BY user_id, streak_group
+),
+ranked_streaks AS (
+    SELECT user_id, last_date, streak_length,
+           MAX(streak_length) OVER (PARTITION BY user_id) AS best_streak,
+           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY last_date DESC) AS rn
+    FROM streaks
+)
+UPDATE users u
+LEFT JOIN ranked_streaks s ON s.user_id = u.id AND s.rn = 1
+SET u.current_streak = COALESCE(s.streak_length, 0),
+    u.best_streak = COALESCE(s.best_streak, 0),
+    u.last_claim_date = s.last_date;

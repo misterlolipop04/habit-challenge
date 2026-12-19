@@ -318,22 +318,24 @@ class AdminActions
         $stmt->bind_param('i', $userId);
         $stmt->execute();
         $record = $stmt->get_result()->fetch_assoc();
-        if ($record === null) {
-            return false;
+        $earned = 0;
+        if ($record !== null) {
+            $earned = (int) $record['coins_earned'];
+            $this->assertEnoughCoins($user, $earned);
+
+            $stmt = $this->conn->prepare(
+                'DELETE FROM reward_history
+                 WHERE user_id = ? AND reward_date = CURDATE()'
+            );
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
         }
-        $earned = (int) $record['coins_earned'];
-        $this->assertEnoughCoins($user, $earned);
 
+        // Старые награды не являются отметками о выполнении челленджей.
         $stmt = $this->conn->prepare(
-            'DELETE FROM reward_history
-             WHERE user_id = ? AND reward_date = CURDATE()'
-        );
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-
-        $stmt = $this->conn->prepare(
-            'SELECT reward_date FROM reward_history
-             WHERE user_id = ? ORDER BY reward_date ASC'
+            'SELECT DISTINCT ci.completion_date FROM challenge_checkins ci
+             JOIN challenges c ON c.id = ci.challenge_id
+             WHERE c.user_id = ? ORDER BY ci.completion_date ASC'
         );
         $stmt->bind_param('i', $userId);
         $stmt->execute();
@@ -343,7 +345,7 @@ class AdminActions
         $best = 0;
         $lastDate = null;
         foreach ($dates as $row) {
-            $date = $row['reward_date'];
+            $date = $row['completion_date'];
             $yesterday = (new DateTimeImmutable($date))
                 ->modify('-1 day')->format('Y-m-d');
             $streak = ($lastDate === $yesterday) ? $streak + 1 : 1;
@@ -359,7 +361,7 @@ class AdminActions
         );
         $stmt->bind_param('iiisi', $earned, $streak, $best, $lastDate, $userId);
         $stmt->execute();
-        return true;
+        return $record !== null;
     }
 
     /** Отменяет выполнение ежедневного испытания. */
