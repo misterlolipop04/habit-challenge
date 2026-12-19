@@ -139,6 +139,11 @@ class Challenge
     {
         $this->conn->begin_transaction();
         try {
+            $dates = $this->conn->query(
+                'SELECT CURDATE() AS today, CURDATE() - INTERVAL 1 DAY AS yesterday'
+            )->fetch_assoc();
+            $today = $dates['today'];
+
             $stmt = $this->conn->prepare(
                 'SELECT id, active_challenge_id, current_streak, best_streak, last_claim_date
                  FROM users WHERE id = ? FOR UPDATE'
@@ -163,10 +168,7 @@ class Challenge
             if ($challenge === null) {
                 throw new DomainException('Челлендж не найден.');
             }
-            $dates = $this->conn->query(
-                'SELECT CURDATE() AS today, CURDATE() - INTERVAL 1 DAY AS yesterday'
-            )->fetch_assoc();
-            if ($challenge['last_completed_date'] === $dates['today']) {
+            if ($challenge['last_completed_date'] === $today) {
                 $this->conn->rollback();
                 return false;
             }
@@ -178,23 +180,23 @@ class Challenge
 
             $stmt = $this->conn->prepare(
                 'INSERT INTO challenge_checkins (challenge_id, completion_date)
-                 VALUES (?, CURDATE())'
+                 VALUES (?, ?)'
             );
-            $stmt->bind_param('i', $challengeId);
+            $stmt->bind_param('is', $challengeId, $today);
             $stmt->execute();
             $stmt = $this->conn->prepare(
                 'UPDATE challenges SET current_streak = ?, best_streak = ?,
-                        last_completed_date = CURDATE(), preview_streak = NULL
+                        last_completed_date = ?, preview_streak = NULL
                  WHERE id = ? AND user_id = ?'
             );
-            $stmt->bind_param('iiii', $newStreak, $newBest, $challengeId, $userId);
+            $stmt->bind_param('iisii', $newStreak, $newBest, $today, $challengeId, $userId);
             $stmt->execute();
 
             $stmt = $this->conn->prepare(
                 'SELECT id FROM reward_history
-                 WHERE user_id = ? AND reward_date = CURDATE() FOR UPDATE'
+                 WHERE user_id = ? AND reward_date = ? FOR UPDATE'
             );
-            $stmt->bind_param('i', $userId);
+            $stmt->bind_param('is', $userId, $today);
             $stmt->execute();
             if ($stmt->get_result()->fetch_assoc() === null) {
                 $rewardStreak = StreakRewardRules::nextStreak(
@@ -205,16 +207,16 @@ class Challenge
 
                 $stmt = $this->conn->prepare(
                     'INSERT INTO reward_history (user_id, reward_date, coins_earned)
-                     VALUES (?, CURDATE(), ?)'
+                     VALUES (?, ?, ?)'
                 );
-                $stmt->bind_param('ii', $userId, $coinsEarned);
+                $stmt->bind_param('isi', $userId, $today, $coinsEarned);
                 $stmt->execute();
                 $stmt = $this->conn->prepare(
                     'UPDATE users SET coins = coins + ?, current_streak = ?,
-                            best_streak = ?, last_claim_date = CURDATE()
+                            best_streak = ?, last_claim_date = ?
                      WHERE id = ?'
                 );
-                $stmt->bind_param('iiii', $coinsEarned, $rewardStreak, $rewardBest, $userId);
+                $stmt->bind_param('iiisi', $coinsEarned, $rewardStreak, $rewardBest, $today, $userId);
                 $stmt->execute();
             }
 
