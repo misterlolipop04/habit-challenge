@@ -178,6 +178,7 @@ if ($streak >= 100) {
                                 <form method="POST" action="/">
                                     <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="action" value="complete_task">
+                                    <input type="hidden" name="task_id" value="<?= (int) $todayTask['id'] ?>">
                                     <button class="button" type="submit">Выполнил!</button>
                                 </form>
                             <?php endif; ?>

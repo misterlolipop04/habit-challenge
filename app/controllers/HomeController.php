@@ -83,7 +83,14 @@ class HomeController
     /** Отмечает ежедневное испытание выполненным. */
     public function completeTask(): never
     {
-        $this->execute(fn () => $this->taskModel->complete(self::USER_ID));
+        $this->execute(function (): void {
+            $taskId = filter_var($_POST['task_id'] ?? null,
+                FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if (!is_int($taskId)) {
+                throw new DomainException('Не выбрано испытание. Обновите страницу.');
+            }
+            $this->taskModel->complete(self::USER_ID, $taskId);
+        });
     }
 
     /** Переименовывает активный челлендж. */

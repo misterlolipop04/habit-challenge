@@ -106,7 +106,7 @@ class DailyTask
     }
 
     /** Сохраняет выполнение и начисляет монеты. */
-    public function complete($userId)
+    public function complete($userId, int $expectedTaskId)
     {
         $this->conn->begin_transaction();
         try {
@@ -119,15 +119,15 @@ class DailyTask
                 throw new RuntimeException('Пользователь не найден');
             }
 
+            // После блокировки пользователя проверяем актуальное назначение.
+            $task = $this->getToday($userId);
+            if ($task === null || (int) $task['id'] !== $expectedTaskId) {
+                throw new DomainException('Испытание изменилось. Проверьте новое задание.');
+            }
+
             if ($this->wasCompletedToday($userId)) {
                 $this->conn->rollback();
                 return false;
-            }
-
-            // Важное отличие от прежнего варианта: учитываем пользователя.
-            $task = $this->getToday($userId);
-            if ($task === null) {
-                throw new RuntimeException('Нет доступного испытания');
             }
 
             $taskId = (int) $task['id'];
